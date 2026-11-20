@@ -180,3 +180,15 @@ def test_sample_repo_fixture() -> None:
 def test_defaults_are_documented_constants() -> None:
     assert DEFAULT_MAX_DEPTH == 12
     assert DEFAULT_MAX_ENTRIES == 100000
+
+
+def test_non_regular_file_skipped(tmp_path: Path) -> None:
+    # F-S5-5 repair: a FIFO is neither a directory, a regular file, nor
+    # a symlink — it must be reported, not silently dropped.
+    _write(tmp_path / "real.py", "pass\n")
+    os.mkfifo(tmp_path / "pipe")
+    result = inventory(tmp_path)
+    assert [entry.relative_path for entry in result.entries] == ["real.py"]
+    assert result.skipped_non_regular == ("pipe",)
+    assert result.skipped_symlinks == ()
+    assert result.file_count == 1
