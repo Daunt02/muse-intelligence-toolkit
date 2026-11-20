@@ -1,9 +1,17 @@
 """Repository intelligence capability namespace.
 
-Slices S2–S3 add the deterministic local inventory and the AST import
-graph; other repository capabilities remain pending authorization.
+Slices S2–S4 add the deterministic local inventory, the AST import
+graph, and architecture drift reporting; other repository capabilities
+remain pending authorization.
 """
 
+from .drift import (
+    DeclaredArchitecture,
+    DriftFinding,
+    DriftReport,
+    declared_architecture_for_this_repo,
+    report_drift,
+)
 from .graph import (
     ImportGraph,
     ModuleNode,
@@ -24,6 +32,9 @@ from .inventory import (
 __all__ = [
     "DEFAULT_MAX_DEPTH",
     "DEFAULT_MAX_ENTRIES",
+    "DeclaredArchitecture",
+    "DriftFinding",
+    "DriftReport",
     "FileEntry",
     "ImportGraph",
     "InventoryResult",
@@ -31,7 +42,9 @@ __all__ = [
     "Provenance",
     "UnparsableFile",
     "build_import_graph",
+    "declared_architecture_for_this_repo",
     "inventory",
     "language_for_path",
     "module_name_for_path",
+    "report_drift",
 ]
