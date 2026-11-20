@@ -69,6 +69,7 @@ class InventoryResult:
     total_bytes: int = 0
     language_counts: dict[str, int] = field(default_factory=dict)
     skipped_symlinks: tuple[str, ...] = ()
+    skipped_non_regular: tuple[str, ...] = ()
     provenance: Provenance | None = None
 
 
@@ -88,11 +89,16 @@ def inventory(
 
     Entries are sorted deterministically by POSIX relative path, so the
     same tree always yields the same result. Symlinked entries are
-    recorded in ``skipped_symlinks`` and never traversed. ``.git`` and
-    ``__pycache__`` directories are skipped. ``max_depth`` limits how
-    deep directories may nest below the root (root is depth 0); a
-    deeper directory raises ``ValueError``. ``max_entries`` caps the
-    number of inventoried files; exceeding it raises ``ValueError``.
+    recorded in ``skipped_symlinks`` and never traversed. Entries that
+    are neither directories, regular files, nor symlinks (FIFOs,
+    sockets, devices) are recorded in ``skipped_non_regular`` and
+    otherwise ignored, so no scanned entry vanishes silently.
+    ``.git`` and ``__pycache__`` directories are skipped. ``max_depth``
+    limits how deep directories may nest below the root (root is depth
+    0); a deeper directory raises ``ValueError``. ``max_entries`` caps
+    the number of inventoried files; exceeding it raises ``ValueError``.
+    A file that disappears between listing and stat raises
+    ``ValueError`` rather than leaking a raw ``OSError``.
     """
     if max_depth < 1:
         raise ValueError(f"max_depth must be at least 1, got {max_depth}")
@@ -107,6 +113,7 @@ def inventory(
 
     entries: list[FileEntry] = []
     skipped: list[str] = []
+    skipped_non_regular: list[str] = []
     stack: list[tuple[Path, int]] = [(resolved, 0)]
     while stack:
         current, depth = stack.pop()
@@ -129,13 +136,19 @@ def inventory(
             elif child.is_file(follow_symlinks=False):
                 if len(entries) >= max_entries:
                     raise ValueError(f"entry count exceeds max_entries={max_entries}")
-                size = child.stat(follow_symlinks=False).st_size
+                try:
+                    size = child.stat(follow_symlinks=False).st_size
+                except OSError as exc:
+                    raise ValueError(f"cannot stat entry: {rel}: {exc}") from exc
                 entries.append(FileEntry(rel, size, language_for_path(child.name)))
+            else:
+                skipped_non_regular.append(rel)
         for subdir in reversed(subdirs):
             stack.append((subdir, depth + 1))
 
     entries.sort(key=lambda e: e.relative_path)
     skipped.sort()
+    skipped_non_regular.sort()
     language_counts: dict[str, int] = {}
     total_bytes = 0
     for entry in entries:
@@ -149,5 +162,6 @@ def inventory(
         total_bytes=total_bytes,
         language_counts=dict(sorted(language_counts.items())),
         skipped_symlinks=tuple(skipped),
+        skipped_non_regular=tuple(skipped_non_regular),
         provenance=Provenance(TOOL_NAME, TOOL_VERSION, str(resolved)),
     )
