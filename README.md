@@ -40,4 +40,4 @@ This repository currently establishes the project boundary and package layout. I
 
 The project targets Python 3.11+. See [Architecture](docs/architecture.md), [Governance](docs/governance.md), [Security](docs/security.md), and [Roadmap](docs/roadmap.md).
 
-License: UNLICENSED - all rights reserved. No license is granted; license selection is pending. Do not infer permission to reuse or redistribute this code.
+License: MIT — see LICENSE.
