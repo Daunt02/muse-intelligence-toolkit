@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Provider-neutral repository, memory, research, operations, and evaluation intelligence for miniMuse."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "UNLICENSED - all rights reserved unless separately stated" }
+license = { text = "UNLICENSED - all rights reserved. No license is granted; license selection is pending. Do not infer permission to reuse or redistribute this code." }
 authors = [{ name = "Daunt02" }]
 dependencies = []
 
