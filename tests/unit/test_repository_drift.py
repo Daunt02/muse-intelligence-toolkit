@@ -29,6 +29,7 @@ def test_undeclared_module_reported(tmp_path: Path) -> None:
         "UNDECLARED_MODULE": 1,
         "MISSING_MODULE": 0,
         "UNEXPECTED_IMPORT": 0,
+        "UNPARSABLE_MODULE": 0,
     }
     assert report.import_rules_declared is False
     assert report.provenance is not None
@@ -66,6 +67,7 @@ def test_zero_findings_when_graph_matches_declared(tmp_path: Path) -> None:
         "UNDECLARED_MODULE": 0,
         "MISSING_MODULE": 0,
         "UNEXPECTED_IMPORT": 0,
+        "UNPARSABLE_MODULE": 0,
     }
     assert report.import_rules_declared is True
 
@@ -92,7 +94,11 @@ def test_deterministic_repeat(tmp_path: Path) -> None:
     ]
 
 
-def test_sample_graph_fixture_zero_findings() -> None:
+def test_sample_graph_fixture_only_unparsable_finding() -> None:
+    # F-S5-4 repair: the fixture's declared modules and allowed imports
+    # all match, so the only finding is the UNPARSABLE_MODULE for the
+    # fixture's broken.py — previously this test asserted zero findings,
+    # which hid the parse failure.
     fixture = Path(__file__).resolve().parents[1] / "fixtures" / "sample-graph"
     declared = DeclaredArchitecture(
         modules=("pkg", "pkg.a", "pkg.b", "pkg.c", "side_effect"),
@@ -107,7 +113,8 @@ def test_sample_graph_fixture_zero_findings() -> None:
         ),
     )
     report = report_drift(fixture, declared)
-    assert report.findings == ()
+    assert _kinds(report) == [("UNPARSABLE_MODULE", "broken", None)]
+    assert report.counts["UNPARSABLE_MODULE"] == 1
     assert report.import_rules_declared is True
 
 
@@ -123,5 +130,46 @@ def test_repo_declared_architecture_states_nothing() -> None:
         declared,
     )
     assert report.import_rules_declared is False
-    assert [f.kind for f in report.findings] == ["UNDECLARED_MODULE"] * 5
+    # F-S5-4 repair: the fixture's broken.py is also reported, as
+    # UNPARSABLE_MODULE — it was invisible to drift before the repair.
+    assert [f.kind for f in report.findings] == ["UNDECLARED_MODULE"] * 5 + ["UNPARSABLE_MODULE"]
     assert report.counts["UNEXPECTED_IMPORT"] == 0
+    assert report.counts["UNPARSABLE_MODULE"] == 1
+
+
+def test_declared_broken_module_is_unparsable_not_missing(tmp_path: Path) -> None:
+    # F-S5-4 repair (S5 probe o1): a declared module whose file cannot
+    # be parsed is present-but-broken, not missing — it gets ONLY an
+    # UNPARSABLE_MODULE finding, with the parse error in the detail.
+    _write(tmp_path / "broken.py", "def broken(:\n")
+    declared = DeclaredArchitecture(modules=("broken",), allowed_imports=None)
+    report = report_drift(tmp_path, declared)
+    assert _kinds(report) == [("UNPARSABLE_MODULE", "broken", None)]
+    assert "invalid syntax" in report.findings[0].detail
+    assert report.counts["MISSING_MODULE"] == 0
+    assert report.counts["UNPARSABLE_MODULE"] == 1
+
+
+def test_undeclared_broken_module_is_unparsable(tmp_path: Path) -> None:
+    # F-S5-4 repair: an undeclared broken module is no longer invisible
+    # to drift — it is reported as UNPARSABLE_MODULE.
+    _write(tmp_path / "broken.py", "def broken(:\n")
+    _write(tmp_path / "good.py", "import os\n")
+    declared = DeclaredArchitecture(modules=("good",), allowed_imports=None)
+    report = report_drift(tmp_path, declared)
+    assert _kinds(report) == [("UNPARSABLE_MODULE", "broken", None)]
+    assert report.counts["UNPARSABLE_MODULE"] == 1
+
+
+def test_counts_include_unparsable_module_kind(tmp_path: Path) -> None:
+    # F-S5-4 repair: ``counts`` carries the fourth kind in fixed order.
+    _write(tmp_path / "a.py", "import os\n")
+    _write(tmp_path / "broken.py", "def broken(:\n")
+    declared = DeclaredArchitecture(modules=("a", "ghost"), allowed_imports=None)
+    report = report_drift(tmp_path, declared)
+    assert report.counts == {
+        "UNDECLARED_MODULE": 0,
+        "MISSING_MODULE": 1,
+        "UNEXPECTED_IMPORT": 0,
+        "UNPARSABLE_MODULE": 1,
+    }
