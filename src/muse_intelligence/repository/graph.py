@@ -6,11 +6,20 @@ reports the import graph. It never imports, executes, or evaluates
 target code, never writes to the scanned tree, and never touches the
 network. Graph construction only — no drift judgement, no cycle
 reporting, no architecture verdicts (that is S4).
+
+File bytes are decoded the way CPython does (``tokenize.detect_encoding``:
+UTF-8 BOM and PEP 263 coding cookies), so valid Python in legacy
+encodings parses instead of being misclassified as unparsable
+(F-S5-3 repair). Two different ``.py`` paths mapping to the same dotted
+module name raise ``ValueError`` instead of emitting an ambiguous graph
+(F-S5-2 repair).
 """
 
 from __future__ import annotations
 
 import ast
+import io
+import tokenize
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -101,6 +110,11 @@ def _resolve_relative(package: str, level: int, module: str | None, alias: str) 
         return None
     if module is not None:
         return f"{resolved}.{module}"
+    if alias == "*":
+        # A relative star import imports the package / resolved module
+        # itself (``from . import *`` -> the containing package), not a
+        # phantom ``pkg.*`` module (F-S5-1 repair).
+        return resolved
     return f"{resolved}.{alias}"
 
 
@@ -147,10 +161,13 @@ def build_import_graph(
 
     Enumeration goes through the S2 ``inventory()`` so root containment,
     symlink handling, skipped directories, and depth/entry limits are
-    identical. Each file is read as text and parsed with ``ast.parse``;
+    identical. Each file's bytes are decoded the way CPython does
+    (``tokenize.detect_encoding``) and parsed with ``ast.parse``;
     target code is never imported or executed. Files that cannot be
-    read or parsed are recorded in ``unparsable`` and do not fail the
-    run. Results are sorted deterministically throughout.
+    decoded or parsed are recorded in ``unparsable`` and do not fail
+    the run. Two different paths mapping to the same dotted module name
+    raise ``ValueError`` instead of emitting an ambiguous graph.
+    Results are sorted deterministically throughout.
     """
     scanned: InventoryResult = inventory(root, max_depth=max_depth, max_entries=max_entries)
     resolved_root = Path(scanned.root)
@@ -158,15 +175,28 @@ def build_import_graph(
 
     modules: list[ModuleNode] = []
     unparsable: list[UnparsableFile] = []
+    seen_names: dict[str, str] = {}
     for entry in scanned.entries:
         if entry.language != "Python":
             continue
         rel = entry.relative_path
         is_package = Path(rel).name == "__init__.py"
         module_name = module_name_for_path(rel, root_name)
+        if module_name in seen_names:
+            raise ValueError(
+                f"duplicate module name {module_name!r}: "
+                f"{seen_names[module_name]!r} and {rel!r} map to the same module"
+            )
+        seen_names[module_name] = rel
         try:
-            source = (resolved_root / rel).read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
+            raw = (resolved_root / rel).read_bytes()
+        except OSError as exc:
+            unparsable.append(UnparsableFile(rel, str(exc)))
+            continue
+        try:
+            encoding, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
+            source = raw.decode(encoding)
+        except (OSError, SyntaxError, UnicodeDecodeError) as exc:
             unparsable.append(UnparsableFile(rel, str(exc)))
             continue
         try:
