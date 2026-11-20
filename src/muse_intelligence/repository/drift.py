@@ -7,10 +7,17 @@ returns a pass/fail verdict, never enforces anything, never imports,
 executes, or evaluates target code, never writes to the scanned tree,
 and never touches the network.
 
-Finding kinds, exactly three:
+Finding kinds, four (F-S5-4 repair: a fourth kind was added because
+the S4 taxonomy had no slot for unparsable files, and drift was
+silently dropping that information — this deliberately supersedes S4's
+"exactly three kinds"):
 
 - ``UNDECLARED_MODULE`` — a module in the graph that is not declared.
 - ``MISSING_MODULE`` — a declared module that is not in the graph.
+- ``UNPARSABLE_MODULE`` — a ``.py`` file present in the scanned tree
+  that could not be decoded or parsed. A declared module whose file is
+  unparsable gets ONLY this finding, never also ``MISSING_MODULE`` —
+  present-but-broken is not missing.
 - ``UNEXPECTED_IMPORT`` — an edge whose (importer, imported) pair is not
   in ``allowed_imports``. Produced ONLY when ``allowed_imports`` is not
   ``None``. When it is ``None``, no import rules were declared, no import
@@ -24,7 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from .graph import build_import_graph
+from .graph import build_import_graph, module_name_for_path
 from .inventory import TOOL_NAME, TOOL_VERSION, Provenance
 
 __all__ = [
@@ -35,12 +42,15 @@ __all__ = [
     "report_drift",
 ]
 
-FindingKind = Literal["UNDECLARED_MODULE", "MISSING_MODULE", "UNEXPECTED_IMPORT"]
+FindingKind = Literal[
+    "UNDECLARED_MODULE", "MISSING_MODULE", "UNPARSABLE_MODULE", "UNEXPECTED_IMPORT"
+]
 
 FINDING_KINDS: tuple[FindingKind, ...] = (
     "UNDECLARED_MODULE",
     "MISSING_MODULE",
     "UNEXPECTED_IMPORT",
+    "UNPARSABLE_MODULE",
 )
 
 
@@ -88,14 +98,29 @@ def report_drift(root: str | Path, declared: DeclaredArchitecture) -> DriftRepor
 
     Built on the S3 ``build_import_graph()`` — no second walker, no
     re-parsing. Findings are sorted deterministically by (kind, module,
-    imported, detail). Drift never raises and never produces a verdict;
+    imported, detail). A declared module whose file could not be parsed
+    is reported ``UNPARSABLE_MODULE`` only, never ``MISSING_MODULE``.
+    Drift never raises and never produces a verdict;
     it is reported in the returned findings.
     """
     graph = build_import_graph(root)
     declared_modules = set(declared.modules)
     graph_modules = {module.name for module in graph.modules}
+    root_name = Path(graph.root).name
 
     findings: list[DriftFinding] = []
+    unparsable_modules: set[str] = set()
+    for item in graph.unparsable:
+        name = module_name_for_path(item.relative_path, root_name)
+        unparsable_modules.add(name)
+        findings.append(
+            DriftFinding(
+                "UNPARSABLE_MODULE",
+                name,
+                None,
+                f"Module {name!r} is present but could not be parsed: {item.error}",
+            )
+        )
     for name in sorted(graph_modules - declared_modules):
         findings.append(
             DriftFinding(
@@ -105,7 +130,7 @@ def report_drift(root: str | Path, declared: DeclaredArchitecture) -> DriftRepor
                 f"Module {name!r} is present in the import graph but not declared.",
             )
         )
-    for name in sorted(declared_modules - graph_modules):
+    for name in sorted(declared_modules - graph_modules - unparsable_modules):
         findings.append(
             DriftFinding(
                 "MISSING_MODULE",
