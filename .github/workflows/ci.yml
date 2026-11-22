@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m pytest tests/ -q
+      - run: ruff check src tests/unit
+      - run: ruff format --check src tests/unit
+      - run: >-
+          mypy --strict
+          src/muse_intelligence/repository/inventory.py
+          src/muse_intelligence/repository/graph.py
+          src/muse_intelligence/repository/drift.py
+          src/muse_intelligence/repository/__init__.py
