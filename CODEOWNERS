@@ -1,0 +1,4 @@
+# Code owners for muse-intelligence-toolkit.
+# The sole maintainer owns every path. This file documents ownership;
+# it does not gate merges — no review requirement is enabled on main.
+* @Daunt02
