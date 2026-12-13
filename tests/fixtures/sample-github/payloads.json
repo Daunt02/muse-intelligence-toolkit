@@ -1,0 +1,134 @@
+{
+  "commit": {
+    "author": {
+      "id": 12345678,
+      "login": "Daunt02",
+      "type": "User"
+    },
+    "commit": {
+      "author": {
+        "date": "2026-12-08T06:14:12Z",
+        "email": "author@example.invalid",
+        "name": "Benjamin Clark"
+      },
+      "committer": {
+        "date": "2026-12-08T06:14:12Z",
+        "email": "author@example.invalid",
+        "name": "Benjamin Clark"
+      },
+      "message": "test(research): add evidence integration round-trip\n"
+    },
+    "html_url": "https://github.com/Daunt02/muse-intelligence-toolkit/commit/7dec2771a8f1606075559b6b444c8415b6ec52c5",
+    "parents": [
+      {
+        "sha": "4f6efbff97d07d5075c60c4e06f41542b7bac4fc"
+      }
+    ],
+    "sha": "7dec2771a8f1606075559b6b444c8415b6ec52c5"
+  },
+  "commit-divergent-dates": {
+    "author": {
+      "id": 12345678,
+      "login": "Daunt02",
+      "type": "User"
+    },
+    "commit": {
+      "author": {
+        "date": "2026-12-01T10:00:00Z",
+        "email": "author@example.invalid",
+        "name": "Benjamin Clark"
+      },
+      "committer": {
+        "date": "2026-12-05T12:30:00Z",
+        "email": "author@example.invalid",
+        "name": "Benjamin Clark"
+      },
+      "message": "refactor: rebased change"
+    },
+    "html_url": "https://github.com/Daunt02/muse-intelligence-toolkit/commit/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "parents": [
+      {
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "sha": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+    ],
+    "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "commit-unlinked-author": {
+    "author": null,
+    "commit": {
+      "author": {
+        "date": "2026-12-09T08:00:00Z",
+        "email": "unlinked@example.invalid",
+        "name": "Unlinked Author"
+      },
+      "committer": {
+        "date": "2026-12-09T08:00:00Z",
+        "email": "unlinked@example.invalid",
+        "name": "Unlinked Author"
+      },
+      "message": "docs: fix a typo"
+    },
+    "html_url": "https://github.com/Daunt02/muse-intelligence-toolkit/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "parents": [
+      {
+        "sha": "7dec2771a8f1606075559b6b444c8415b6ec52c5"
+      }
+    ],
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "repository": {
+    "default_branch": "main",
+    "description": "Provider-neutral intelligence toolkit for miniMuse.",
+    "full_name": "Daunt02/muse-intelligence-toolkit",
+    "html_url": "https://github.com/Daunt02/muse-intelligence-toolkit",
+    "id": 1098765432,
+    "name": "muse-intelligence-toolkit",
+    "owner": {
+      "id": 12345678,
+      "login": "Daunt02",
+      "type": "User"
+    },
+    "private": false,
+    "stargazers_count": 0
+  },
+  "repository-private-wrong-type": {
+    "default_branch": "main",
+    "full_name": "Daunt02/muse-intelligence-toolkit",
+    "html_url": "https://github.com/Daunt02/muse-intelligence-toolkit",
+    "id": 1098765432,
+    "name": "muse-intelligence-toolkit",
+    "private": "yes"
+  },
+  "run-in-progress": {
+    "conclusion": null,
+    "created_at": "2026-12-12T21:00:00Z",
+    "event": "push",
+    "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "html_url": "https://github.com/Daunt02/muse-intelligence-toolkit/actions/runs/48000569000",
+    "id": 48000569000,
+    "name": "CI",
+    "status": "in_progress"
+  },
+  "run-missing-head-sha": {
+    "conclusion": "success",
+    "created_at": "2026-12-12T21:05:00Z",
+    "event": "push",
+    "html_url": "https://github.com/Daunt02/muse-intelligence-toolkit/actions/runs/48000570000",
+    "id": 48000570000,
+    "name": "CI",
+    "status": "completed"
+  },
+  "run-success": {
+    "conclusion": "success",
+    "created_at": "2026-12-08T06:14:20Z",
+    "event": "push",
+    "head_sha": "7dec2771a8f1606075559b6b444c8415b6ec52c5",
+    "html_url": "https://github.com/Daunt02/muse-intelligence-toolkit/actions/runs/48000568508",
+    "id": 48000568508,
+    "name": "CI",
+    "status": "completed"
+  }
+}
